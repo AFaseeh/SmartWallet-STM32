@@ -1,0 +1,43 @@
+# Keil uVision Build Artifacts
+*.axf
+*.o
+*.d
+*.crf
+*.htm
+*.lnp
+*.lst
+*.map
+*.sct
+*.dep
+*.iex
+*.build_log
+*.m51
+*.hex
+*.bin
+*.pack
+*.elf
+
+# Keil Generated Folders
+Listings/
+Objects/
+Output/
+DebugConfig/
+RTE/
+
+# User-Specific Settings
+*.uvopt
+*.uvoptx
+*.uvguix.*
+*.uvproj.bak
+*.uvgui
+
+# Backups & Temporary Files
+
+*~
+*.bak
+*.old
+*.org
+*.log
+*.tmp
+JLinkLog.txt
+*.scvd
