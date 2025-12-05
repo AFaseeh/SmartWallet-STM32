@@ -44,12 +44,12 @@ DelayAndRepeat
     B MainLoop
 
 Hardware_Init
-    Push {LR}
+    PUSH {LR}
 
     BL MP3_UART_Init
     BL TCS_Init
 
-    Pop {PC}
+    POP {PC}
 
 CheckGreen
     CMP R2, R3          ; Compare Green and Blue
