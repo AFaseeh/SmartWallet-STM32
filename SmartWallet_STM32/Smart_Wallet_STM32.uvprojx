@@ -412,6 +412,19 @@
           </Files>
         </Group>
         <Group>
+          <GroupName>Constants Group</GroupName>
+        </Group>
+        <Group>
+          <GroupName>Logic</GroupName>
+          <Files>
+            <File>
+              <FileName>Note_Detection.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\src\Note_Detection.s</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
           <GroupName>::CMSIS</GroupName>
         </Group>
         <Group>

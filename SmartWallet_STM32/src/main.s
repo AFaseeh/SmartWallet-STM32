@@ -3,67 +3,70 @@
 ;---------------------------------------------
         AREA    MYCODE, CODE, READONLY
         ENTRY
-        ; MP3 Player Functions
-		IMPORT  MP3_UART_Init
-        IMPORT  MP3_Play_Number     ; Play specific number (Input: R0)
-        ; Color Sensor Functions
+        ; --- IMPORTS ---
+        IMPORT  MP3_UART_Init
+        IMPORT  MP3_Play_Number      ; Play specific number (Input: R0)
+        
         IMPORT  TCS_Init
-        IMPORT  TCS_Read_CRGB   ; Read Color Sensor (Returns: R0=Clear, R1=Red, R2=Green, R3=Blue)
-        ; Delay Functions
-        IMPORT  delay_1_second
+        IMPORT  TCS_Read_CRGB        ; Returns: R0=Clear, R1=Red, R2=Green, R3=Blue
+        
+        IMPORT  Uart_Debugging_Init
+        IMPORT  Serial_Send_Color
+        
+        IMPORT  Identify_Banknote    ; Returns: R0 = 20, 50, or 0
+        IMPORT  delay_1_second       ; Optional if needed for spacing
+        
         EXPORT  __main
-	
+    
 __main
     ; 1. Initialize Hardware
-    BL Hardware_Init
-                         
-    ; 3. Setup Loop Counter
-    MOV R0, #1           ; Start at Track 1
-
-MainLoop
-    BL TCS_Read_CRGB   ; Read Color Sensor Values
-
-    ; 4. Check Color and Play Corresponding Track
-    ; Assuming Red > Green and Red > Blue indicates Red Object
-    CMP R1, R2          ; Compare Red and Green
-    BLE CheckGreen
-    CMP R1, R3          ; Compare Red and Blue
-    BLE CheckGreen
-    ; Red Object Detected
-    MOV R0, #1          ; Track 1 for Red
-    BL MP3_Play_Number
+    BL      Hardware_Init
     
-EndLoop
-    MOV R0, #25
-DelayAndRepeat
-    BL delay_1_second   ; Delay for 1 second
-    SUBS R0, R0, #1
-    BNE DelayAndRepeat
+    ; 2. Initialize Debug UART (USART2)
+    BL      Uart_Debugging_Init
+                          
+MainLoop
+    ; ---------------------------------------------------------
+    ; Step 1: Read Sensor (Waits ~700ms internally)
+    ; ---------------------------------------------------------
+    BL      TCS_Read_CRGB        ; R0=Clear, R1=Red, R2=Green, R3=Blue
 
+    ; ---------------------------------------------------------
+    ; Step 2: Send Raw Data to PC (for Excel/Debugging)
+    ; ---------------------------------------------------------
+    ; (Serial_Send_Color, Send color to PC to get Calibration Data)
+    BL      Serial_Send_Color 
 
-    B MainLoop
+    ; ---------------------------------------------------------
+    ; Step 3: Identify Banknote
+    ; ---------------------------------------------------------
+    ; Inputs: R0, R1, R2, R3 (Raw Values)
+    ; Output: R0 (0=Nothing, 20=20LE, 50=50LE)
+    BL      Identify_Banknote
 
+    BL      MP3_Play_Number
+	BL 		delay_1_second
+    
+    ; If R0 = 0 (Nothing detected), just loop back
+    B       MainLoop
+
+Found_20LE
+    MOV     R0, #1              ; Track 1 for 20 LE
+    BL      MP3_Play_Number
+    B       MainLoop
+
+Found_50LE
+    MOV     R0, #2              ; Track 2 for 50 LE
+    BL      MP3_Play_Number
+    B       MainLoop
+
+; =============================================================
+; Hardware Initialization Wrapper
+; =============================================================
 Hardware_Init
-    PUSH {LR}
+    PUSH    {LR}
+    BL      MP3_UART_Init       ; Init MP3 UART
+    BL      TCS_Init            ; Init Sensor I2C + Settings
+    POP     {PC}
 
-    BL MP3_UART_Init
-    BL TCS_Init
-
-    POP {PC}
-
-CheckGreen
-    CMP R2, R3          ; Compare Green and Blue
-    BLE CheckBlue
-    ; Green Object Detected
-    MOV R0, #2          ; Track 2 for Green
-    BL MP3_Play_Number
-    B EndLoop
-CheckBlue
-    ; Blue Object Detected
-    MOV R0, #3          ; Track 3 for Blue
-    BL MP3_Play_Number
-    B EndLoop
-;##########################################################################################################################################
     END
-
-

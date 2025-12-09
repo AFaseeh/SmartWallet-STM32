@@ -6,6 +6,8 @@
         AREA    TCS_CODE, CODE, READONLY
         EXPORT  TCS_Init
         EXPORT  TCS_Read_CRGB
+        IMPORT  delay_3milli_second
+        IMPORT  delay_100_milli_second
         
 ; Base Addresses
 RCC_BASE		EQU 	0x40023800
@@ -42,6 +44,7 @@ REG_GDATA_L     EQU     0x18
 REG_GDATA_H     EQU     0x19
 REG_BDATA_L     EQU     0x1A
 REG_BDATA_H     EQU     0x1B
+REG_PERS        EQU     0x0C
 
 
 ; TCS34725 Constants
@@ -50,9 +53,8 @@ TCS_ADDR_W      EQU     0x52    ; (0x29 << 1) | 0
 TCS_ADDR_R      EQU     0x53    ; (0x29 << 1) | 1
 CMD_BIT         EQU     0x80
 TCS_CMD_AUTO    EQU     0xA0    ; Auto-Increment Protocol
+TCS_CLEAR_INT   EQU     0x66    ; Clear Interrupt Command
 
-
-    
 ;=============================================
 ; Read RGB Data
 ; Returns: R0 (Clear), R1 (Red), R2 (Green), R3 (Blue)
@@ -60,6 +62,8 @@ TCS_CMD_AUTO    EQU     0xA0    ; Auto-Increment Protocol
 TCS_Read_CRGB
     PUSH    {R4-R8, LR}
     
+    BL     TCS_Wait_Data_Ready
+
     ; Start I2C Communication
     BL      I2C_Start
     MOV     R0, #TCS_ADDR_W
@@ -106,9 +110,30 @@ TCS_Read_CRGB
     BL      I2C_ReadNack            ; NACK on last byte
     MOV     R8, R0                  ; Store Blue H
     ORR     R7, R7, R8, LSL #8      ; Blue (R7) =  ClearL | (ClearH << 8)
-
-    ; Stop I2C Communication
     BL      I2C_Stop
+
+    ; ---------------------------------------------------------
+    ; 7. CLEAR INTERRUPT & SLEEP (PON=0)
+    ; ---------------------------------------------------------
+    ; Clear the interrupt flag we just waited for
+    PUSH    {R0-R3}
+    BL      I2C_Start
+    MOV     R0, #TCS_ADDR_W
+    BL      I2C_SendAddr
+    MOV     R0, #0xE6           ; SF: Clear Interrupt
+    BL      I2C_WriteByte
+    BL      I2C_Stop
+
+    ; POWER DOWN (PON=0)
+    BL      I2C_Start
+    MOV     R0, #TCS_ADDR_W
+    BL      I2C_SendAddr
+    MOV     R0, #(CMD_BIT :OR: REG_ENABLE)
+    BL      I2C_WriteByte
+    MOV     R0, #0x00           ; PON=0 (Sleep)
+    BL      I2C_WriteByte
+    BL      I2C_Stop
+    POP     {R0-R3}
 
     ; Move Results to Return Registers
     MOV     R0, R4                  ; Return Clear in R0
@@ -182,14 +207,72 @@ tcs_read_register
 
 TCS_Wait_Data_Ready
     PUSH {LR}
+    ; ---------------------------------------------------------
+    ; 1. WAKE UP (PON=1, AEN=0)
+    ; ---------------------------------------------------------
+    BL      I2C_Start
+    MOV     R0, #TCS_ADDR_W
+    BL      I2C_SendAddr
+    MOV     R0, #(CMD_BIT :OR: REG_ENABLE)
+    BL      I2C_WriteByte
+    MOV     R0, #0x01           ; PON=1 (Power ON)
+    BL      I2C_WriteByte
+    BL      I2C_Stop
 
-check_status
-    MOV R1, #0x13      ; STATUS register
-    MOV R2, #0         ; no mask
-    BL  tcs_read_register
+    ; 2. Delay
+    BL      delay_3milli_second  ; Wait 3ms for Power Up
 
-    TST R0, #1         ; check AVALID bit
-    BEQ check_status   ; 0 = not ready yet
+    ; ---------------------------------------------------------
+    ; 3. CLEAR OLD INTERRUPTS
+    ;    Ensure clean slate before starting integration
+    ; ---------------------------------------------------------
+    BL      I2C_Start
+    MOV     R0, #TCS_ADDR_W
+    BL      I2C_SendAddr
+    MOV     R0, #0xE6           ; SF: Clear Interrupt
+    BL      I2C_WriteByte
+    BL      I2C_Stop
+
+
+    ; ---------------------------------------------------------
+    ; 4. START INTEGRATION (PON=1, AEN=1, AIEN=1)
+    ;    AIEN (Bit 4) = 1 (Enable Interrupts)
+    ;    AEN  (Bit 1) = 1 (Enable ADC)
+    ;    PON  (Bit 0) = 1 (Power On)
+    ;    Value = 0x13
+    ; ---------------------------------------------------------
+    BL      I2C_Start
+    MOV     R0, #TCS_ADDR_W
+    BL      I2C_SendAddr
+    MOV     R0, #(CMD_BIT :OR: REG_ENABLE)
+    BL      I2C_WriteByte
+    MOV     R0, #0x13           ; Start!
+    BL      I2C_WriteByte
+    BL      I2C_Stop
+
+
+    ; ---------------------------------------------------------
+    ; 5. WAIT FOR INTERRUPT (AINT Bit)
+    ;    Wait for the 700ms cycle to finish
+    ; ---------------------------------------------------------
+Wait_Interrupt
+    BL      delay_100_milli_second          ; Decrease load on the I2C bus
+    BL      I2C_Start
+    MOV     R0, #TCS_ADDR_W
+    BL      I2C_SendAddr
+    
+    ; Read STATUS Register
+    MOV     R0, #(CMD_BIT :OR: REG_STATUS)
+    BL      I2C_WriteByte
+    
+    BL      I2C_Start       ; Restart
+    MOV     R0, #TCS_ADDR_R
+    BL      I2C_SendAddr
+    BL      I2C_ReadNack    ; Read one byte
+    BL      I2C_Stop
+    
+    TST     R0, #(1 << 4)   ; Check Bit 4 (AINT)
+    BEQ     Wait_Interrupt  ; If 0, keep waiting...
 
     POP {PC}
 
@@ -200,13 +283,21 @@ TCS_Init ; Configures I2C1 and Powers Up the Sensor, Sets Gain (4x) and Integrat
     BL I2C_Init
 
     ; Send "Power ON" Command to Sensor
-    ; Write 0x03 to Register 0x80 (Enable = Power + ADC)
     BL      I2C_Start
     MOV     R0, #TCS_ADDR_W
     BL      I2C_SendAddr
     MOV     R0, #(CMD_BIT :OR: REG_ENABLE)
     BL      I2C_WriteByte
-    MOV     R0, #0x03           ; Power ON
+    MOV     R0, #0x01           ; Power ON
+    BL      I2C_WriteByte
+
+    ; Set Persistence to 0 (Interrupt every cycle)
+    BL      I2C_Start
+    MOV     R0, #TCS_ADDR_W
+    BL      I2C_SendAddr
+    MOV     R0, #(CMD_BIT :OR: REG_PERS)
+    BL      I2C_WriteByte
+    MOV     R0, #0x00           ; APERS = 0 (Every cycle)
     BL      I2C_WriteByte
 
     ; Set Gain
@@ -216,7 +307,7 @@ TCS_Init ; Configures I2C1 and Powers Up the Sensor, Sets Gain (4x) and Integrat
 
     MOV     R0, #(CMD_BIT :OR: REG_GAIN)
     BL      I2C_WriteByte
-    MOV     R0, #0x01           ; 4x Gain (00, 01, 10, 11 = 1x,4x,16x,60x)
+    MOV     R0, #0x00           ; 4x Gain (00, 01, 10, 11 = 1x,4x,16x,60x)
     BL      I2C_WriteByte
 
     ; Set Integration Time
@@ -226,7 +317,7 @@ TCS_Init ; Configures I2C1 and Powers Up the Sensor, Sets Gain (4x) and Integrat
 
     MOV     R0, #(CMD_BIT :OR: REG_ATIME)
     BL      I2C_WriteByte
-    MOV     R0, #0xF6           ; 24ms Integration Time (256 - 246) * 2.4ms (default is 0xFF = 2.4ms)
+    MOV     R0, #0x00           ; F6: 24ms, D5: 101ms , C0: 154ms, 00: 700ms
     BL      I2C_WriteByte
 
     ; Stop I2C Communication
