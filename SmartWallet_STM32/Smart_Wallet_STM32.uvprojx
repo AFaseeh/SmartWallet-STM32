@@ -394,6 +394,11 @@
               <FileType>2</FileType>
               <FilePath>.\src\helper_functions.s</FilePath>
             </File>
+            <File>
+              <FileName>I2C_Driver.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\src\I2C_Driver.s</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -409,6 +414,11 @@
               <FileType>2</FileType>
               <FilePath>.\src\Color.s</FilePath>
             </File>
+            <File>
+              <FileName>Keypad_Driver.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\src\Keypad_Driver.s</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -421,6 +431,11 @@
               <FileName>Note_Detection.s</FileName>
               <FileType>2</FileType>
               <FilePath>.\src\Note_Detection.s</FilePath>
+            </File>
+            <File>
+              <FileName>Keypad_Main.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\src\Keypad_Main.s</FilePath>
             </File>
           </Files>
         </Group>

@@ -9,7 +9,7 @@
 ;     MP3_UART_Init         - Initialize UART1 for MP3 Communication
 ;     MP3_Play_Number       - Speak Digits of a Number (Input: R0 = Number)
 ;     MP3_Play_Track        - Play Specific Track (Input: R0 = Track Number)
-;    MP3_Set_Volume        - Set Volume Level (Input: R0 = Volume 0-30)
+;     MP3_Set_Volume        - Set Volume Level (Input: R0 = Volume 0-30)
 ;     MP3_Stop              - Stop Playback
 ;-------------------------------------------------------------------------------
 ; ASSUMPTIONS:
@@ -56,6 +56,7 @@ INTERVAL EQU 0x186004
         ENTRY
         EXPORT  MP3_UART_Init
         EXPORT  MP3_Play_Number      ; Play specific track (Input: R0)
+        EXPORT  MP3_Play_Track
 			
 		IMPORT 	delay_half_second
     

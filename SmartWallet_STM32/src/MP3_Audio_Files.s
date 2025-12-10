@@ -1,0 +1,4 @@
+AUDIO_CORRECT       EQU     2
+AUDIO_INCORRECT     EQU     1
+
+    END
