@@ -52,7 +52,7 @@
           <OutputName>Smart_Wallet_STM32</OutputName>
           <CreateExecutable>1</CreateExecutable>
           <CreateLib>0</CreateLib>
-          <CreateHexFile>0</CreateHexFile>
+          <CreateHexFile>1</CreateHexFile>
           <DebugInformation>1</DebugInformation>
           <BrowseInformation>1</BrowseInformation>
           <ListingPath>.\Listings\</ListingPath>
@@ -408,6 +408,16 @@
               <FileName>Color.s</FileName>
               <FileType>2</FileType>
               <FilePath>.\src\Color.s</FilePath>
+            </File>
+            <File>
+              <FileName>Motor_Logic.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\Motor_Logic.s</FilePath>
+            </File>
+            <File>
+              <FileName>banknote_logic.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\banknote_logic.s</FilePath>
             </File>
           </Files>
         </Group>
