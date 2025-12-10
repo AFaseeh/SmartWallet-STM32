@@ -27,6 +27,10 @@ GPIOA_IDR       EQU     GPIOA_BASE + 0x10   ; Input Data Register
 GPIOA_ODR       EQU     GPIOA_BASE + 0x14   ; Output Data Register
 GPIOA_BSRR      EQU     GPIOA_BASE + 0x18   ; Bit Set/Reset Register
 
+; PCF8574 Address: 0x20 -> Write: 0x40, Read: 0x41
+PCF_ADDR_W      EQU     0x40
+PCF_ADDR_R      EQU     0x41
+
 ; ========================================================
 ; Keypad_Init
 ; Configures PA0-3 as Outputs, PA4-7 as Inputs (Pull-Up)
@@ -34,31 +38,13 @@ GPIOA_BSRR      EQU     GPIOA_BASE + 0x18   ; Bit Set/Reset Register
 Keypad_Init
     PUSH    {R0-R2, LR}
 
-    ; 1. Enable GPIOA Clock
-    LDR     R0, =RCC_AHB1ENR
-    LDR     R1, [R0]
-    ORR     R1, R1, #0x01       ; Bit 0 = GPIOA
-    STR     R1, [R0]
-
-    ; 2. Configure MODER (00=Input, 01=Output)
-    ; PA0-3 Output (01), PA4-7 Input (00)
-    ; Pattern: 0000 0000 0101 0101 = 0x0055
-    LDR     R0, =GPIOA_MODER
-    LDR     R1, [R0]
-    LDR     R2, =0xFFFF         ; Clear low 16 bits (Pins 0-7)
-    BIC     R1, R1, R2
-    ORR     R1, R1, #0x0055     ; Set PA0-3 to Output
-    STR     R1, [R0]
-
-    ; 3. Configure PUPDR (00=None, 01=PullUp, 10=PullDown)
-    ; PA4-7 Need Pull-Up (01) because we scan with Ground (0)
-    ; Pattern: 0101 0101 0000 0000 = 0x5500
-    LDR     R0, =GPIOA_PUPDR
-    LDR     R1, [R0]
-    LDR     R2, =0xFFFF         ; Clear low 16 bits
-    BIC     R1, R1, R2
-    ORR     R1, R1, #0x5500     ; Set PA4-7 to Pull-Up
-    STR     R1, [R0]
+    ; (I2C Hardware Init is done in main.s)
+    BL      I2C_Start
+    MOV     R0, #PCF_ADDR_W
+    BL      I2C_SendAddr
+    MOV     R0, #0xFF       ; Set all pins High
+    BL      I2C_WriteByte
+    BL      I2C_Stop
 
     POP     {R0-R2, PC}
 
@@ -71,91 +57,88 @@ Keypad_Init
 Keypad_Scan
     PUSH    {R1, R2, LR}
 
-    ; --- SCAN ROW 0 (PA0 Low, others High) ---
-    ; BSRR: High half resets (0), Low half sets (1)
-    ; Reset PA0 (Bit 16), Set PA1-3 (Bits 1,2,3) -> 0x0001000E
-    LDR     R1, =GPIOA_BSRR
-    LDR     R2, =0x0001000E
-    STR     R2, [R1]
-    
-    ; Small Delay for signal stabilization
-    MOV     R2, #100
-    BL      Keypad_Delay
-    
-    ; Read Cols (PA4-7)
-    LDR     R1, =GPIOA_IDR
-    LDR     R2, [R1]            ; Read IDR
-    
-    ; Check Cols (Active Low)
-    TST     R2, #(1 << 4)       ; Check PA4 (Col 0)
-    BEQ     Row0_Col0           ; If 0, pressed
-    TST     R2, #(1 << 5)       ; Check PA5 (Col 1)
+        ; --- SCAN ROW 0 (P0 Low) ---
+    ; Write 0xFE (1111 1110) -> P0 Low, others High
+    MOV     R0, #0xFE
+    BL      PCF_Transaction     ; Write R0, Read back to R0
+    ; Check Columns (P4-P7)
+    TST     R0, #(1 << 4)       ; Check P4 (Col 0)
+    BEQ     Row0_Col0
+    TST     R0, #(1 << 5)
     BEQ     Row0_Col1
-    TST     R2, #(1 << 6)       ; Check PA6 (Col 2)
+    TST     R0, #(1 << 6)
     BEQ     Row0_Col2
-    TST     R2, #(1 << 7)       ; Check PA7 (Col 3)
+    TST     R0, #(1 << 7)
     BEQ     Row0_Col3
 
-    ; --- SCAN ROW 1 (PA1 Low, others High) ---
-    ; Reset PA1 (Bit 17), Set PA0,2,3 -> 0x0002000D
-    LDR     R1, =GPIOA_BSRR
-    LDR     R2, =0x0002000D
-    STR     R2, [R1]
-    MOV     R2, #100
-    BL      Keypad_Delay
-    LDR     R1, =GPIOA_IDR
-    LDR     R2, [R1]
-    
-    TST     R2, #(1 << 4)
+    ; --- SCAN ROW 1 (P1 Low) ---
+    ; Write 0xFD (1111 1101) -> P1 Low
+    MOV     R0, #0xFD
+    BL      PCF_Transaction
+    TST     R0, #(1 << 4)
     BEQ     Row1_Col0
-    TST     R2, #(1 << 5)
+    TST     R0, #(1 << 5)
     BEQ     Row1_Col1
-    TST     R2, #(1 << 6)
+    TST     R0, #(1 << 6)
     BEQ     Row1_Col2
-    TST     R2, #(1 << 7)
+    TST     R0, #(1 << 7)
     BEQ     Row1_Col3
 
-    ; --- SCAN ROW 2 (PA2 Low, others High) ---
-    ; Reset PA2 (Bit 18), Set PA0,1,3 -> 0x0004000B
-    LDR     R1, =GPIOA_BSRR
-    LDR     R2, =0x0004000B
-    STR     R2, [R1]
-    MOV     R2, #100
-    BL      Keypad_Delay
-    LDR     R1, =GPIOA_IDR
-    LDR     R2, [R1]
-    
-    TST     R2, #(1 << 4)
+    ; --- SCAN ROW 2 (P2 Low) ---
+    ; Write 0xFB (1111 1011) -> P2 Low
+    MOV     R0, #0xFB
+    BL      PCF_Transaction
+    TST     R0, #(1 << 4)
     BEQ     Row2_Col0
-    TST     R2, #(1 << 5)
+    TST     R0, #(1 << 5)
     BEQ     Row2_Col1
-    TST     R2, #(1 << 6)
+    TST     R0, #(1 << 6)
     BEQ     Row2_Col2
-    TST     R2, #(1 << 7)
+    TST     R0, #(1 << 7)
     BEQ     Row2_Col3
 
-    ; --- SCAN ROW 3 (PA3 Low, others High) ---
-    ; Reset PA3 (Bit 19), Set PA0,1,2 -> 0x00080007
-    LDR     R1, =GPIOA_BSRR
-    LDR     R2, =0x00080007
-    STR     R2, [R1]
-    MOV     R2, #100
-    BL      Keypad_Delay
-    LDR     R1, =GPIOA_IDR
-    LDR     R2, [R1]
-    
-    TST     R2, #(1 << 4)
+    ; --- SCAN ROW 3 (P3 Low) ---
+    ; Write 0xF7 (1111 0111) -> P3 Low
+    MOV     R0, #0xF7
+    BL      PCF_Transaction
+    TST     R0, #(1 << 4)
     BEQ     Row3_Col0
-    TST     R2, #(1 << 5)
+    TST     R0, #(1 << 5)
     BEQ     Row3_Col1
-    TST     R2, #(1 << 6)
+    TST     R0, #(1 << 6)
     BEQ     Row3_Col2
-    TST     R2, #(1 << 7)
+    TST     R0, #(1 << 7)
     BEQ     Row3_Col3
-
     ; No Key Pressed
     MOV     R0, #16      ; 0 is already a key (for '0')
     POP     {R1, R2, PC}
+
+; ========================================================
+; Helper: Write Byte then Read Byte
+; Input: R0 = Byte to Write
+; Output: R0 = Byte Read
+; ========================================================
+PCF_Transaction
+    PUSH    {LR}
+    ; 1. Write the Row Pattern
+    PUSH    {R0}            ; Save pattern
+    BL      I2C_Start
+    MOV     R0, #PCF_ADDR_W
+    BL      I2C_SendAddr
+    POP     {R0}            ; Restore pattern
+    BL      I2C_WriteByte
+    BL      I2C_Stop
+    
+    ; 2. Read the Columns (and Rows)
+    BL      I2C_Start
+    MOV     R0, #PCF_ADDR_R
+    BL      I2C_SendAddr
+    BL      I2C_ReadNack    ; Read 1 byte (NACK to end)
+    
+    ; Note: R0 now holds the read value
+    BL      I2C_Stop
+    
+    POP     {PC}
 
 ; --- Key Mappings (0x0 - 0xF) ---
 ; Row 0: 1 2 3 A
