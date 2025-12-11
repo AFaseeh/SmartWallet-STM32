@@ -48,6 +48,8 @@ VERSION_BYTE    EQU     0xFF
 LEN_BYTE        EQU     0x06
 END_BYTE        EQU     0xEF
 
+VOLUME          EQU     20
+
 INTERVAL EQU 0x186004
 ;---------------------------------------------
 ; CODE SECTION
@@ -110,7 +112,7 @@ MP3_UART_Init
     ORR     R1, R1, #(1 << 3)     ; Set bit 3
     STR     R1, [R0]
 
-    MOV R0, #30          ; Set volume to 20
+    LDR R0, =VOLUME
     BL MP3_Set_Volume
 
     POP     {R0, R1, PC}

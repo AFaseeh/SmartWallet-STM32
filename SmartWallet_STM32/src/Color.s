@@ -8,6 +8,7 @@
         EXPORT  TCS_Read_CRGB
         IMPORT  delay_3milli_second
         IMPORT  delay_100_milli_second
+        IMPORT  delay_10_milli_second
 
         IMPORT  I2C_Start
         IMPORT  I2C_Stop
@@ -95,7 +96,7 @@ TCS_Read_CRGB
     BL      I2C_ReadNack            ; NACK on last byte
     MOV     R8, R0                  ; Store Blue H
     ORR     R7, R7, R8, LSL #8      ; Blue (R7) =  ClearL | (ClearH << 8)
-    BL      I2C_Stop
+    ;   Stopped
 
     ; ---------------------------------------------------------
     ; 7. CLEAR INTERRUPT & SLEEP (PON=0)
@@ -184,9 +185,7 @@ tcs_read_register
 
     ; Read Data Byte (NACK)
     BL I2C_ReadNack
-
-    ; Stop I2C Communication
-    BL I2C_Stop
+    ; Read NACK stops the I2C communication
 
     POP {R3, PC}
 
@@ -254,7 +253,7 @@ Wait_Interrupt
     MOV     R0, #TCS_ADDR_R
     BL      I2C_SendAddr
     BL      I2C_ReadNack    ; Read one byte
-    BL      I2C_Stop
+    ; Read NACK stops the I2C communication
     
     TST     R0, #(1 << 4)   ; Check Bit 4 (AINT)
     BEQ     Wait_Interrupt  ; If 0, keep waiting...

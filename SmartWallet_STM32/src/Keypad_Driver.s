@@ -134,9 +134,7 @@ PCF_Transaction
     MOV     R0, #PCF_ADDR_R
     BL      I2C_SendAddr
     BL      I2C_ReadNack    ; Read 1 byte (NACK to end)
-    
-    ; Note: R0 now holds the read value
-    BL      I2C_Stop
+    ; Read NACK stops the I2C communication
     
     POP     {PC}
 
@@ -193,6 +191,9 @@ Keypad_Delay
 Keypad_Scan_Wait_Release
     PUSH    {R1, LR}
     BL      Keypad_Scan
+    CMP     R1, #16
+    BEQ     End_Wait_Release
+
     MOV     R1, R0          ; Store key code
 Wait_Release
     BL      Keypad_Scan
@@ -200,6 +201,8 @@ Wait_Release
     BEQ     Wait_Release    ; If same, keep waiting
 
     MOV     R0, R1          ; Return the original key code
+
+End_Wait_Release
     POP     {R1, PC}
 
 

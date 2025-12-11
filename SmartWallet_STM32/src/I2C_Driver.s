@@ -195,13 +195,6 @@ I2C_ReadAck
     POP     {LR}
     B      Read_Common      ; Read the byte & Return
 
-
-I2C_ReadNack
-    PUSH    {LR}
-    BL      I2C_Disable_ACK ; Clear ACK bit
-    POP     {LR}
-    B       Read_Common     ; Read the byte & Return
-
 Read_Common
     PUSH    {R1, R2, LR}
     LDR     R1, =I2C_SR1
@@ -213,6 +206,33 @@ Wait_RXNE
 
     LDR     R1, =I2C_DR
     LDR     R0, [R1]            ; Read Data
+    POP     {R1, R2, PC}
+
+;===== I2C Read Last Byte (NACK + STOP) =====
+; This handles the tricky "Last Byte" timing automatically.
+I2C_ReadNack
+    PUSH    {R1, R2, LR}
+    
+    ; 1. Disable ACK (Tell slave "No more data needed")
+    BL      I2C_Disable_ACK
+    
+    ; 2. Generate STOP *immediately* ; (Critical: Must be set BEFORE reading the data register)
+    LDR     R1, =I2C_CR1
+    LDR     R2, [R1]
+    ORR     R2, R2, #(1 << 9)   ; Set STOP bit
+    STR     R2, [R1]
+    
+    ; 3. Wait for the Data to Arrive (RXNE)
+    LDR     R1, =I2C_SR1
+Wait_Rx_Last
+    LDR     R2, [R1]
+    TST     R2, #(1 << 6)       ; Check RXNE bit
+    BEQ     Wait_Rx_Last
+
+    ; 4. Read the Final Byte
+    LDR     R1, =I2C_DR
+    LDR     R0, [R1]            ; Read Data
+    
     POP     {R1, R2, PC}
 
 ;===== I2C Enable/Disable ACK =====
@@ -236,3 +256,5 @@ I2C_Disable_ACK
     STR     R1, [R0]
     
     POP     {R0-R1, PC}
+
+    END

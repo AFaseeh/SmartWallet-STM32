@@ -50,11 +50,36 @@ __main
     ; 2. Initialize Debug UART (USART2) pins (PA2, PA3) 
     ; DONOT USE WHILE KEYPAD IS ACTIVE, AS THEY SHARE PINS
     ;BL      Uart_Debugging_Init
-                          
+	MOV R0, #9
+	BL      MP3_Play_Number
 MainLoop
     BL Handle_Key
+
+    ; ---------------------------------------------------------
+    ; Step 1: Read Sensor (Waits ~700ms internally)
+    ; ---------------------------------------------------------
+    BL      TCS_Read_CRGB        ; R0=Clear, R1=Red, R2=Green, R3=Blue
+
+    ;BL      Serial_Send_Color 
+    ; ---------------------------------------------------------
+    ; Step 1: Identify Banknote (Voting Algorithm)
+    ; ---------------------------------------------------------
+    ; Internal Logic: 
+    ;   1. Clears previous votes
+    ;   2. Takes 5 separate sensor readings (Voting)
+    ;   3. Returns Winner in R0
+    ;
+    ; Returns: R0 = 0 (Unknown), 10, 20, or 50
+    ; ---------------------------------------------------------
+    BL      Identify_Banknote
+
+    ; ---------------------------------------------------------
+    ; Step 2: Handle Result
+    ; ---------------------------------------------------------
+	BL      MP3_Play_Number
+    BL      delay_1_second      ; Wait 1 second
     
-    B       MainLoop
+    B       MainLoop            ; Fallback
 
 ; =============================================================
 ; Hardware Initialization Wrapper
@@ -67,39 +92,6 @@ Hardware_Init
     BL      Keypad_Init         ; Init Keypad GPIOs
     POP     {PC}
 
-
-    ; ---------------------------------------------------------
-    ; Step 1: Read Sensor (Waits ~700ms internally)
-    ; ---------------------------------------------------------
-    BL      TCS_Read_CRGB        ; R0=Clear, R1=Red, R2=Green, R3=Blue
-
-    ; ---------------------------------------------------------
-    ; Step 2: Send Raw Data to PC (for Excel/Debugging)
-    ; ---------------------------------------------------------
-    ; (Serial_Send_Color, Send color to PC to get Calibration Data)
-    BL      Serial_Send_Color 
-
-    ; ---------------------------------------------------------
-    ; Step 3: Identify Banknote
-    ; ---------------------------------------------------------
-    ; Inputs: R0, R1, R2, R3 (Raw Values)
-    ; Output: R0 (0=Nothing, 20=20LE, 50=50LE)
-    BL      Identify_Banknote
-
-    BL      MP3_Play_Number
-	BL 		delay_1_second
-    
-    ; If R0 = 0 (Nothing detected), just loop back
-    B       MainLoop
-
-Found_20LE
-    MOV     R0, #1              ; Track 1 for 20 LE
-    BL      MP3_Play_Number
-    B       MainLoop
-
-Found_50LE
-    MOV     R0, #2              ; Track 2 for 50 LE
-    BL      MP3_Play_Number
     B       MainLoop
 
     END
