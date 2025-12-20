@@ -2,6 +2,10 @@
 ; 4x4 Keypad Driver (GPIO A0-A7)
 ; Rows: PA0-PA3 (Output)
 ; Cols: PA4-PA7 (Input with Pull-Up)
+; Function:                 Blocking or not,        Num of scans,                   Returns
+; Keypad_Scan:              Non Blocking,           scans 1 time,                   0-15: valid keys, 16: no key pressed
+; Keypad_Scan_Wait_Release: Block for release,      scans 1 time,                   0-15: valid keys, 16: no key pressed
+; KeyPad_Get_Key:           Block for valid key,    scans N times until valid key,  0-15: valid keys only
 ;---------------------------------------------------------
         AREA    KEYPAD_CODE, CODE, READONLY
         EXPORT  Keypad_Init
@@ -51,8 +55,8 @@ Keypad_Init
 ; ========================================================
 ; Keypad_Scan
 ; Scans the matrix and returns the pressed key.
-; Returns: R0 = ASCII Character (e.g., '1', 'A', '#')
-;          R0 = 0 if no key pressed
+; Returns: R0 = 0–15 valid key
+;          R0 = 16 no key pressed
 ; ========================================================
 Keypad_Scan
     PUSH    {R1, R2, LR}
@@ -110,7 +114,7 @@ Keypad_Scan
     TST     R0, #(1 << 7)
     BEQ     Row3_Col3
     ; No Key Pressed
-    MOV     R0, #16      ; 0 is already a key (for '0')
+    MOV     R0, #16      ; 0 index is used in '0' button
     POP     {R1, R2, PC}
 
 ; ========================================================
@@ -191,7 +195,7 @@ Keypad_Delay
 Keypad_Scan_Wait_Release
     PUSH    {R1, LR}
     BL      Keypad_Scan
-    CMP     R1, #16
+    CMP     R0, #16
     BEQ     End_Wait_Release
 
     MOV     R1, R0          ; Store key code
@@ -205,7 +209,7 @@ Wait_Release
 End_Wait_Release
     POP     {R1, PC}
 
-
+; Timout timer can be introduced if needed
 KeyPad_Get_Key
     PUSH    {R1, LR}
     ; Wait for key press
@@ -215,7 +219,12 @@ Wait_Key_Press
     BEQ     Wait_Key_Press      ; If no key, keep waiting
     MOV     R1, R0              ; Store pressed key
     ; Wait for key release
-    B Wait_Release
+Wait_Release_GetKey
+    BL      Keypad_Scan
+    CMP     R0, R1
+    BEQ     Wait_Release_GetKey
+
+    MOV     R0, R1              ; return key
     POP     {R1, PC}
 
     END

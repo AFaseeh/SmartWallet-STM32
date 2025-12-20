@@ -29,7 +29,8 @@
         IMPORT  Serial_Send_Color
         
         ; --- IMPORTS FOR NOTE DETECTION ---
-        IMPORT  Identify_Banknote    ; Returns: R0 = 20, 50, or 0
+        IMPORT  Identify_Banknote   ; Returns: R0 = 20, 50, or 0, needs the color as input in R0-R3
+        IMPORT  Get_Banknote        ; Returns: R0 = 20, 50, or 0, internally reads the color
 
         ; --- IMPORTS FOR KEYPAD ---
         IMPORT  Keypad_Init
@@ -40,7 +41,10 @@
         IMPORT  delay_1_second       ; Optional if needed for spacing
 
         IMPORT  I2C_Init_Hardware
-        
+
+        IMPORT  Identify_Banknote       ; From your Identification file)
+
+		
         EXPORT  __main
     
 __main
@@ -73,6 +77,7 @@ MainLoop
     ; ---------------------------------------------------------
     BL      Identify_Banknote
 
+    ;BL      Process_Banknote_Logic
     ; ---------------------------------------------------------
     ; Step 2: Handle Result
     ; ---------------------------------------------------------
@@ -90,6 +95,7 @@ Hardware_Init
     BL      MP3_UART_Init       ; Init MP3 UART
     BL      TCS_Init            ; Init Sensor Settings
     BL      Keypad_Init         ; Init Keypad GPIOs
+	;BL      Motor_Init
     POP     {PC}
 
     B       MainLoop

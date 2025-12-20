@@ -299,7 +299,7 @@ TCS_Init ; Configures I2C1 and Powers Up the Sensor, Sets Gain (4x) and Integrat
 
     MOV     R0, #(CMD_BIT :OR: REG_ATIME)
     BL      I2C_WriteByte
-    MOV     R0, #0x00           ; F6: 24ms, D5: 101ms , C0: 154ms, 00: 700ms
+    MOV     R0, #0xF6           ; F6: 24ms, D5: 101ms , C0: 154ms, 00: 700ms
     BL      I2C_WriteByte
 
     ; Stop I2C Communication

@@ -1,8 +1,21 @@
 	AREA    LOGIC_CODE, CODE, READONLY
     GET     Notes_Definitions.s
     EXPORT  Identify_Banknote
+    EXPORT  Get_Banknote
+    
+    IMPORT  TCS_Read_CRGB
 
 DIVISOR_NUM     EQU     10000
+
+; ========================================================
+; Get_Banknote
+; Returns: R0 = Result Code (0, 20, 50, ..)
+; ========================================================
+Get_Banknote
+    PUSH {LR}
+    BL TCS_Read_CRGB
+    BL Identify_Banknote
+    POP {PC}
 
 ; ========================================================
 ; Identify_Banknote
@@ -29,9 +42,9 @@ Identify_Banknote
     BEQ     Return_50
 
     ; 4. Check 20 LE (Front & Back)
-    ;BL      Check_20_Front
-    ;CMP     R0, #1
-    ;BEQ     Return_20
+    BL      Check_20_Front
+    CMP     R0, #1
+    BEQ     Return_20
 
     BL      Check_20_Back
     CMP     R0, #1
