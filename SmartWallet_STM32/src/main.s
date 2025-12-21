@@ -13,39 +13,32 @@
 ;---------------------------------------------
 ; CODE SECTION
 ;---------------------------------------------
-        AREA    MYCODE, CODE, READONLY
-        ENTRY
-        ; --- IMPORTS ---
-        ; --- IMPORTS FOR MP3 ---
-        IMPORT  MP3_UART_Init
-        IMPORT  MP3_Play_Number      ; Play specific number (Input: R0)
-        
-        ; --- IMPORTS FOR COLOR SENSOR ---
-        IMPORT  TCS_Init
-        IMPORT  TCS_Read_CRGB        ; Returns: R0=Clear, R1=Red, R2=Green, R3=Blue
-        
-        ; --- IMPORTS FOR DEBUGGING ---
-        IMPORT  Uart_Debugging_Init ; Can't be used with Keypad (shares pins)
-        IMPORT  Serial_Send_Color
-        
-        ; --- IMPORTS FOR NOTE DETECTION ---
-        IMPORT  Identify_Banknote   ; Returns: R0 = 20, 50, or 0, needs the color as input in R0-R3
-        IMPORT  Get_Banknote        ; Returns: R0 = 20, 50, or 0, internally reads the color
+    AREA    MYCODE, CODE, READONLY
+    ENTRY
 
-        ; --- IMPORTS FOR KEYPAD ---
-        IMPORT  Keypad_Init
-        IMPORT  Keypad_Scan          ; Returns: R0 = Key Code (0-0xF) (*: 0xE, #: 0xF), 16=No Key Pressed
-        IMPORT  Handle_Key
+    GET     MP3_Audio_Files.s
+    ; --- IMPORTS ---
+    ; --- IMPORTS FOR MP3 ---
+    IMPORT  MP3_UART_Init
+    IMPORT  MP3_Play_Number     ; Play specific number (Input: R0)
+    IMPORT  MP3_Play_Track      ; Play specific Track (Input: R0)
+    
+    ; --- IMPORTS FOR COLOR SENSOR ---
+    IMPORT  TCS_Init
+    
+    ; --- IMPORTS FOR DEBUGGING ---
+    IMPORT  Uart_Debugging_Init
+    IMPORT  Serial_Send_Color
 
-        ; --- IMPORTS FOR DELAYS ---
-        IMPORT  delay_1_second       ; Optional if needed for spacing
+    ; --- IMPORTS FOR KEYPAD ---
+    IMPORT  Keypad_Init
+    IMPORT  Keypad_Scan_Wait_Release          ; Returns: R0 = Key Code (0-0xF) (*: 0xE, #: 0xF), 16=No Key Pressed
 
-        IMPORT  I2C_Init_Hardware
+    IMPORT  I2C_Init_Hardware
 
-        IMPORT  Identify_Banknote       ; From your Identification file)
-
-		
-        EXPORT  __main
+    IMPORT  Handle_State
+    
+    EXPORT  __main
     
 __main
     ; 1. Initialize Hardware
@@ -54,36 +47,18 @@ __main
     ; 2. Initialize Debug UART (USART2) pins (PA2, PA3) 
     ; DONOT USE WHILE KEYPAD IS ACTIVE, AS THEY SHARE PINS
     ;BL      Uart_Debugging_Init
-	MOV R0, #9
-	BL      MP3_Play_Number
+	MOV R0, #AUDIO_START_WALLET
+	BL      MP3_Play_Number		;TODO: USE PLAY_TRACK
 MainLoop
-    BL Handle_Key
+    ; Handle the key in R0 (0-15)
+    BL      Keypad_Scan_Wait_Release    ; Non-Blocking: if key pressed wait release, if no key pressed don't wait
+    CMP     R0, #16          ; Check if no key pressed
+    BEQ     MainLoop_End
 
-    ; ---------------------------------------------------------
-    ; Step 1: Read Sensor (Waits ~700ms internally)
-    ; ---------------------------------------------------------
-    BL      TCS_Read_CRGB        ; R0=Clear, R1=Red, R2=Green, R3=Blue
-
-    ;BL      Serial_Send_Color 
-    ; ---------------------------------------------------------
-    ; Step 1: Identify Banknote (Voting Algorithm)
-    ; ---------------------------------------------------------
-    ; Internal Logic: 
-    ;   1. Clears previous votes
-    ;   2. Takes 5 separate sensor readings (Voting)
-    ;   3. Returns Winner in R0
-    ;
-    ; Returns: R0 = 0 (Unknown), 10, 20, or 50
-    ; ---------------------------------------------------------
-    BL      Identify_Banknote
-
-    ;BL      Process_Banknote_Logic
-    ; ---------------------------------------------------------
-    ; Step 2: Handle Result
-    ; ---------------------------------------------------------
 	BL      MP3_Play_Number
-    BL      delay_1_second      ; Wait 1 second
-    
+    BL      Handle_State
+MainLoop_End
+    ; TODO: PLAY BUFFERED MP3
     B       MainLoop            ; Fallback
 
 ; =============================================================

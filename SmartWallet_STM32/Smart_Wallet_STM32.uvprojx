@@ -405,6 +405,16 @@
           <GroupName>Components Group</GroupName>
           <Files>
             <File>
+              <FileName>Output.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\src\Output.s</FilePath>
+            </File>
+            <File>
+              <FileName>Input.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\src\Input.s</FilePath>
+            </File>
+            <File>
               <FileName>Mp3.s</FileName>
               <FileType>2</FileType>
               <FilePath>.\src\Mp3.s</FilePath>
@@ -419,10 +429,17 @@
               <FileType>2</FileType>
               <FilePath>.\src\Keypad_Driver.s</FilePath>
             </File>
+            <File>
+              <FileName>Motors.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\src\Motors.s</FilePath>
+            </File>
+            <File>
+              <FileName>Wallet.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\src\Wallet.s</FilePath>
+            </File>
           </Files>
-        </Group>
-        <Group>
-          <GroupName>Constants Group</GroupName>
         </Group>
         <Group>
           <GroupName>Logic</GroupName>
@@ -433,9 +450,9 @@
               <FilePath>.\src\Note_Detection.s</FilePath>
             </File>
             <File>
-              <FileName>Keypad_Main.s</FileName>
+              <FileName>Wallet_States.s</FileName>
               <FileType>2</FileType>
-              <FilePath>.\src\Keypad_Main.s</FilePath>
+              <FilePath>.\src\Wallet_States.s</FilePath>
             </File>
           </Files>
         </Group>
