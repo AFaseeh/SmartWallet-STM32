@@ -48,7 +48,7 @@ VERSION_BYTE    EQU     0xFF
 LEN_BYTE        EQU     0x06
 END_BYTE        EQU     0xEF
 
-VOLUME          EQU     20
+VOLUME          EQU     30
 
 INTERVAL EQU 0x186004
 ;---------------------------------------------

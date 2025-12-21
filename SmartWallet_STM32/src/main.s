@@ -37,6 +37,8 @@
     IMPORT  I2C_Init_Hardware
 
     IMPORT  Handle_State
+    IMPORT  Init_State_Machine
+	IMPORT	Wallet_Init
     
     EXPORT  __main
     
@@ -56,8 +58,8 @@ MainLoop
     BEQ     MainLoop_End
 
 	BL      MP3_Play_Number
-    BL      Handle_State
 MainLoop_End
+    BL      Handle_State
     ; TODO: PLAY BUFFERED MP3
     B       MainLoop            ; Fallback
 
@@ -71,6 +73,8 @@ Hardware_Init
     BL      TCS_Init            ; Init Sensor Settings
     BL      Keypad_Init         ; Init Keypad GPIOs
 	;BL      Motor_Init
+    BL      Init_State_Machine
+	BL		Wallet_Init
     POP     {PC}
 
     B       MainLoop

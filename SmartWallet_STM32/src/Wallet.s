@@ -18,6 +18,7 @@ Note_Freq_Map   DCD     0, 0, 0, 0, 0   ; 5 words initialized to 0
 Note_Values_Array   DCD     10, 20, 50, 100, 200    ; Supported Notes
 
     AREA    WALLET_STACKS, CODE, READONLY
+    EXPORT  Wallet_Init
     EXPORT  Get_Balance
     EXPORT  Note_Freq_Map
     EXPORT  Note_Values_Array
@@ -34,6 +35,33 @@ Note_Values_Array   DCD     10, 20, 50, 100, 200    ; Supported Notes
     EXPORT  Garbage_Pop
     EXPORT  Garbage_Is_Empty
 
+; =========================================================================
+; Wallet Initialization
+; Resets Balance, Stack Pointers, and Frequency Map to 0
+; =========================================================================
+Wallet_Init
+    PUSH    {R0, R1, R2, LR}
+    MOV     R1, #0
+    
+    ; 1. Reset Total Balance
+    LDR     R0, =Total_Balance
+    STR     R1, [R0]
+    
+    ; 2. Reset Stack Indices
+    LDR     R0, =Storage_Top
+    STR     R1, [R0]
+    LDR     R0, =Garbage_Top
+    STR     R1, [R0]
+    
+    ; 3. Reset Frequency Map (5 words)
+    LDR     R0, =Note_Freq_Map
+    MOV     R2, #SUPPORTED_NOTES
+Init_Map_Loop
+    STR     R1, [R0], #4        ; Store 0 and increment address by 4
+    SUBS    R2, R2, #1
+    BNE     Init_Map_Loop
+    
+    POP     {R0, R1, R2, PC}
 Get_Balance
     LDR R0, =Total_Balance
     LDR R0, [R0]
@@ -72,7 +100,7 @@ SP_Fail
     POP     {R1, R2, R3, PC}
 
 Storage_Pop
-    PUSH    {R1, R2, LR}
+    PUSH    {R1, R2, R3, LR}
     LDR     R1, =Storage_Stack
     LDR     R2, =Storage_Top
     BL      Stack_Pop_Generic
@@ -89,16 +117,16 @@ Storage_Pop
     ; Update Frequency Map (Decrement)
     MOV     R1, #-1             ; Subtract 1
     BL      Update_Freq_Map
-    
+
 S_Pop_Exit
-    POP     {R1, R2, PC}
+    POP     {R1, R2, R3, PC}
 
 Storage_Peek
-    PUSH    {R1, R2, LR}
+    PUSH    {R1, R2, R3, LR}
     LDR     R1, =Storage_Stack
     LDR     R2, =Storage_Top
     BL      Stack_Peek_Generic
-    POP     {R1, R2, PC}
+    POP     {R1, R2, R3, PC}
 
 Storage_Is_Empty
     PUSH    {R2, LR}
@@ -126,7 +154,7 @@ Get_Freq_Exit_Fail
 
 ; Input: R0 = Note Value (10, 20...), R1 = Increment Amount (+1 or -1)
 Update_Freq_Map
-    PUSH    {R2, R3, R4, LR}
+    PUSH    {R0, R1, R2, R3, R4, LR}
     BL      Value_To_Index      ; Returns R0 = Index (0-4) or -1
     CMP     R0, #-1
     BEQ     Update_Exit
@@ -138,7 +166,7 @@ Update_Freq_Map
     STR     R4, [R2, R3]        ; Store Back
     
 Update_Exit
-    POP     {R2, R3, R4, PC}
+    POP     {R0, R1, R2, R3, R4, PC}
 
 ; Helper: Convert Value (10,20..) to Index (0,1..)
 ; Input: R0 = Value, Output: R0 = Index (-1 if invalid input)
@@ -176,18 +204,18 @@ Return_4
 ; GARBAGE WRAPPERS
 ; =========================================================================
 Garbage_Push
-    PUSH    {R1, R2, LR}
+    PUSH    {R1, R2, R3, LR}
     LDR     R1, =Garbage_Stack
     LDR     R2, =Garbage_Top
     BL      Stack_Push_Generic
-    POP     {R1, R2, PC}
+    POP     {R1, R2, R3, PC}
 
 Garbage_Pop
-    PUSH    {R1, R2, LR}
+    PUSH    {R1, R2, R3, LR}
     LDR     R1, =Garbage_Stack
     LDR     R2, =Garbage_Top
     BL      Stack_Pop_Generic
-    POP     {R1, R2, PC}
+    POP     {R1, R2, R3, PC}
 
 Garbage_Is_Empty
     PUSH    {R2, LR}
