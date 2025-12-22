@@ -33,7 +33,7 @@
     ; --- IMPORTS FOR KEYPAD ---
     IMPORT  Keypad_Init
     IMPORT  Keypad_Scan_Wait_Release          ; Returns: R0 = Key Code (0-0xF) (*: 0xE, #: 0xF), 16=No Key Pressed
-
+    IMPORT  Motor_Init
     IMPORT  I2C_Init_Hardware
 
     IMPORT  Handle_State
@@ -70,7 +70,7 @@ Hardware_Init
     BL      MP3_UART_Init       ; Init MP3 UART
     BL      TCS_Init            ; Init Sensor Settings
     BL      Keypad_Init         ; Init Keypad GPIOs
-	;BL      Motor_Init
+	BL      Motor_Init
     BL      Init_State_Machine
 	BL		Wallet_Init
     POP     {PC}
