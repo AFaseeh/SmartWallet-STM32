@@ -20,8 +20,8 @@
     ; --- IMPORTS ---
     ; --- IMPORTS FOR MP3 ---
     IMPORT  MP3_UART_Init
-    IMPORT  MP3_Play_Number     ; Play specific number (Input: R0)
-    IMPORT  MP3_Play_Track      ; Play specific Track (Input: R0)
+    IMPORT  MP3_Play_Number         ; Play specific number (Input: R0)
+    IMPORT  MP3_Play_Audio_Consts   ; Play specific Audio Consts (Input: R0)
     
     ; --- IMPORTS FOR COLOR SENSOR ---
     IMPORT  TCS_Init
@@ -50,14 +50,12 @@ __main
     ; DONOT USE WHILE KEYPAD IS ACTIVE, AS THEY SHARE PINS
     ;BL      Uart_Debugging_Init
 	MOV R0, #AUDIO_START_WALLET
-	BL      MP3_Play_Number		;TODO: USE PLAY_TRACK
+	BL      MP3_Play_Audio_Consts
 MainLoop
     ; Handle the key in R0 (0-15)
     BL      Keypad_Scan_Wait_Release    ; Non-Blocking: if key pressed wait release, if no key pressed don't wait
     CMP     R0, #16          ; Check if no key pressed
     BEQ     MainLoop_End
-
-	BL      MP3_Play_Number
 MainLoop_End
     BL      Handle_State
     ; TODO: PLAY BUFFERED MP3

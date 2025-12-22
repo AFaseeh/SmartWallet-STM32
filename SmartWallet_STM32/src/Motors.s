@@ -9,25 +9,25 @@
 
 Motor_In_To_Storage
     PUSH    {R0, LR}
-    MOV     R0, #5
+    MOV     R0, #12
     BL      MP3_Play_Number
     POP     {R0, PC}
 
 Motor_Storage_To_Garbage
     PUSH    {R0, LR}
-    MOV     R0, #6
+    MOV     R0, #23
     BL      MP3_Play_Number
     POP     {R0, PC}
 
 Motor_Storage_To_Out
     PUSH    {R0, LR}
-    MOV     R0, #7
+    MOV     R0, #21
     BL      MP3_Play_Number
     POP     {R0, PC}
 
 Motor_Garbage_To_Storage
     PUSH    {R0, LR}
-    MOV     R0, #8
+    MOV     R0, #32
     BL      MP3_Play_Number
     POP     {R0, PC}
 

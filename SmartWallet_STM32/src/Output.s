@@ -43,7 +43,7 @@ Target_Withdraw_Map     DCD     0, 0, 0, 0, 0
 ;      - Else -> Garbage.
 ; ========================================================
 Process_Withdrawal
-    PUSH    {R4-R11, LR}        
+    PUSH    {R1-R11, LR}        
     MOV     R4, R0              ; R4 = Remaining Amount Needed
     
     ; --- 1. PRE-CHECK BALANCE ---
@@ -198,10 +198,10 @@ Restore_Garbage
 
 Withdraw_Success
     MOV     R0, #1
-    POP     {R4-R11, PC}
+    POP     {R1-R11, PC}
 
 Withdraw_Fail
     MOV     R0, #0
-    POP     {R4-R11, PC}
+    POP     {R1-R11, PC}
 
     END

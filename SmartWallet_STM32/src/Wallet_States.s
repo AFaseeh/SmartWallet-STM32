@@ -1,9 +1,10 @@
     AREA   STATE_DATA, DATA, READWRITE
-PASSWORD        DCD     1234
+DEFAULT_PASSWORD    EQU     1234
+PASSWORD            DCD     1234
 Current_State       DCD     0
-Input_Buffer    DCD     0,0,0,0
-Input_Pointer   DCD     0
-Changing_PWD    DCD     0
+Input_Buffer        DCD     0,0,0,0
+Input_Pointer       DCD     0
+Changing_PWD        DCD     0
 
 ; States
 MAIN_STATE_NUM      EQU     0
@@ -27,7 +28,7 @@ STAR_KEY        EQU     15
     ENTRY
     GET     MP3_Audio_Files.s
     IMPORT  MP3_Play_Number
-    IMPORT  MP3_Play_Track
+    IMPORT  MP3_Play_Audio_Consts
     IMPORT  Get_Balance
     IMPORT  Get_Banknote
     IMPORT  Process_Withdrawal
@@ -75,7 +76,7 @@ Init_State_Machine
     STR     R1, [R0, #12]
 	
 	LDR		R0, =PASSWORD
-	MOV		R1, #1234
+	MOV		R1, #DEFAULT_PASSWORD
 	STR		R1, [R0]
 
     LDR     R0, =Changing_PWD
@@ -89,6 +90,9 @@ Switch_To_Main
     MOV     R0, #MAIN_STATE_NUM
     BL      Switch_State
     BL      Clear_State
+
+    MOV     R0, #AUDIO_MAIN_STATE
+    BL      MP3_Play_Audio_Consts
     POP     {R0, PC}
 
 Clear_State
@@ -105,11 +109,13 @@ Insert_Into_Input_Buffer
     LDR     R4, =Input_Buffer
     LDR     R3, =Input_Pointer
     LDR     R2, [R3]
+    BL      MP3_Play_Number
 
     STR     R0, [R4, R2, LSL #2]
     ADD     R2, R2, #1
     STR     R2, [R3]
     MOV     R0, R2
+    
     POP     {R1-R4, PC}
 
 ; ========================================================
@@ -133,8 +139,6 @@ Switch_State
     B       End_Switch_State
 
 End_Switch_State
-    MOV     R0, #99
-    BL      MP3_Play_Number
     POP     {R0, R1, PC}
 
 ; =======================
@@ -159,20 +163,26 @@ Main_State
 Main_Switch_To_Input
     MOV     R0, #INPUT_STATE_NUM
     BL      Switch_State
+    MOV     R0, #AUDIO_INPUT_STATE
+    BL      MP3_Play_Audio_Consts
     POP     {R0, PC}
 Main_Switch_To_Output
     MOV     R0, #OUTPUT_STATE_NUM
     BL      Switch_State
+    MOV     R0, #AUDIO_OUTPUT_STATE
+    BL      MP3_Play_Audio_Consts
     POP     {R0, PC}
 Main_Get_Balance
     MOV     R0, #AUDIO_BALANCE
-    BL      MP3_Play_Number     ; TODO: Say "BALANCE IS ..."
+    BL      MP3_Play_Audio_Consts
     BL      Get_Balance
     BL      MP3_Play_Number
     POP     {R0, PC}
 Main_Switch_To_Detection
     MOV     R0, #DETECTION_STATE_NUM
     BL      Switch_State
+    MOV     R0, #AUDIO_DETECTION_STATE
+    BL      MP3_Play_Audio_Consts
     POP     {R0, PC}
 Main_Switch_To_Change_PW
     LDR     R0, =Changing_PWD
@@ -181,6 +191,8 @@ Main_Switch_To_Change_PW
 Main_Switch_To_Locked
     MOV     R0, #LOCKED_STATE_NUM
     BL      Switch_State
+    MOV     R0, #AUDIO_LOCKED_STATE
+    BL      MP3_Play_Audio_Consts
     POP     {R0, PC}
 
 Input_State
@@ -207,13 +219,26 @@ Input_State_Enter
 Input_State_Process
     ; R0 contains current buffer size
     BL      Convert_Buffer_To_Decimal
+    PUSH    {R0}
     BL      Process_Input_Note
     BL      Clear_State
+    CMP     R0, #0
+    BEQ     Input_Fail
+    POP     {R0}
+    MOV     R0, #AUDIO_SUCCESS
+    BL      MP3_Play_Audio_Consts
+    POP     {R0, PC}
+
+Input_Fail
+    POP     {R0}
+    MOV     R0, #AUDIO_FAIL
+    BL      MP3_Play_Audio_Consts
     POP     {R0, PC}
 
 Input_Switch_To_Main
     BL      Switch_To_Main
     POP     {R0, PC}
+
 ; =======================
 Output_State
     PUSH    {R0, LR}
@@ -238,8 +263,20 @@ Output_State_Enter
 
 Output_State_Process
     BL      Convert_Buffer_To_Decimal
+    PUSH    {R0}
     BL      Process_Withdrawal
     BL      Clear_State
+    CMP     R0, #0
+    BEQ     Withdraw_Fail
+    POP     {R0}
+    MOV     R0, #AUDIO_SUCCESS
+    BL      MP3_Play_Audio_Consts
+    POP     {R0, PC}
+
+Withdraw_Fail
+    POP     {R0}
+    MOV     R0, #AUDIO_FAIL
+    BL      MP3_Play_Audio_Consts
     POP     {R0, PC}
 
 Output_Switch_To_Main
@@ -252,8 +289,11 @@ Detection_State
     BEQ     Detection_Switch_To_Main
     ; TODO: Buffer Detection & MP3
     BL      Get_Banknote
+    CMP     R0, #0
+    BEQ     End_Detecion_State
     ; TODO: Buffer Mp3
     BL      MP3_Play_Number
+End_Detecion_State
     POP     {R0, PC}
 Detection_Switch_To_Main
     BL      Switch_To_Main
@@ -278,13 +318,16 @@ Locked_State_Full_Buffer
     CMP     R1, R0
     BEQ     Valid_Password
         
-    MOV     R0, #AUDIO_INCORRECT_PASSWORD
-    BL      MP3_Play_Number
+    MOV     R0, #AUDIO_FAIL
+    BL      MP3_Play_Audio_Consts
 
     BL      Clear_State
     POP     {R0, R1, PC}
 
 Valid_Password
+    MOV     R0, #AUDIO_SUCCESS
+    BL      MP3_Play_Audio_Consts
+
     LDR     R0, =Changing_PWD
     LDR     R0, [R0]        ; 0 Not changing, 1 Changing PWD
     CMP     R0, #0
@@ -292,6 +335,8 @@ Valid_Password
 
     MOV     R0, #CHANGE_PW_STATE_NUM
     BL      Switch_State
+    MOV     R0, #AUDIO_PASSWORD_CHANGE_STATE
+    BL      MP3_Play_Audio_Consts
     POP     {R0, R1, PC}
 
 Locked_Switch_To_Main
@@ -328,8 +373,8 @@ Change_PW_Process
     STR     R0, [R1]
 
     ; Audio Feedback
-    MOV     R0, #AUDIO_PASSWORD_CHANGED
-    BL      MP3_Play_Track
+    MOV     R0, #AUDIO_SUCCESS
+    BL      MP3_Play_Audio_Consts
 
     BL      Switch_To_Main      ; Auto-return to Main
     POP     {R0, R1, PC}

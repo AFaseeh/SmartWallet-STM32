@@ -61,15 +61,15 @@ Identify_Banknote
     B       Return_Nothing
 
 Return_50
-    MOV     R0, #5
+    MOV     R0, #50
     POP     {R4, PC}
 
 Return_20
-    MOV     R0, #2
+    MOV     R0, #20
     POP     {R4, PC}
 	
 Return_10
-    MOV     R0, #1
+    MOV     R0, #10
     POP     {R4, PC}
 
 Return_Nothing
