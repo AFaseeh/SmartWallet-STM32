@@ -251,7 +251,7 @@ I2C_Disable_ACK
     PUSH    {R0-R1, LR}
     
     LDR     R0, =I2C_CR1
-    LDR     R1, [R0]
+    LDR     R1, [R0]	
     BIC     R1, R1, #(1 << 10)  ; Clear ACK bit
     STR     R1, [R0]
     

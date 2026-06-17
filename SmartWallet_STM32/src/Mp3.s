@@ -10,6 +10,7 @@
 ;     MP3_Play_Number       - Speak Digits of a Number (Input: R0 = Number)
 ;     MP3_Play_Track        - Play Specific Track (Input: R0 = Track Number)
 ;     MP3_Set_Volume        - Set Volume Level (Input: R0 = Volume 0-30)
+;     MP3_Play_Audio_Consts - Play Specific Audio Consts
 ;     MP3_Stop              - Stop Playback
 ;-------------------------------------------------------------------------------
 ; ASSUMPTIONS:
@@ -48,7 +49,7 @@ VERSION_BYTE    EQU     0xFF
 LEN_BYTE        EQU     0x06
 END_BYTE        EQU     0xEF
 
-VOLUME          EQU     20
+VOLUME          EQU     30
 
 INTERVAL EQU 0x186004
 ;---------------------------------------------
@@ -58,7 +59,7 @@ INTERVAL EQU 0x186004
         ENTRY
         EXPORT  MP3_UART_Init
         EXPORT  MP3_Play_Number      ; Play specific track (Input: R0)
-        EXPORT  MP3_Play_Track
+        EXPORT  MP3_Play_Audio_Consts
 			
 		IMPORT 	delay_half_second
     
@@ -152,6 +153,22 @@ Play_Loop
     BNE     Play_Loop       ; If digits remain, loop
 
     POP     {R0-R6, PC}     ; Return
+;=============================================
+; Play Audio Consts
+; Input: R0 = Audio Consts
+;=============================================
+MP3_Play_Audio_Consts
+    PUSH    {R0, R1, LR}
+    CMP     R0, #1
+    BLT     End_Play_Audio_Consts
+    CMP     R0, #10
+    BGT     End_Play_Audio_Consts
+
+    ADD     R0, R0, #10
+    BL      MP3_Play_Track
+End_Play_Audio_Consts
+    POP     {R0, R1, PC}
+
 ;=============================================
 ; Play Track Number
 ; Input: R0 = Track Number (e.g., 1, 2, 5)

@@ -1,4 +1,12 @@
-AUDIO_CORRECT       EQU     2
-AUDIO_INCORRECT     EQU     1
+AUDIO_SUCCESS               EQU     1
+AUDIO_FAIL                  EQU     2
+AUDIO_START_WALLET          EQU     3
+AUDIO_MAIN_STATE            EQU     4
+AUDIO_INPUT_STATE           EQU     5
+AUDIO_OUTPUT_STATE          EQU     6
+AUDIO_LOCKED_STATE          EQU     7
+AUDIO_BALANCE               EQU     8
+AUDIO_DETECTION_STATE       EQU     9
+AUDIO_PASSWORD_CHANGE_STATE EQU    10
 
     END
